@@ -3,6 +3,7 @@ site_url: https://docs.lenovocdrt.com/
 
 theme:
   name: material
+  custom_dir: overrides
   logo: img/CDRT-REV-Red_s.png
   favicon: img/fav/favicon.ico
   font: false  # Noto Sans, Lato and JetBrains Mono load from Google Fonts via extra_css below

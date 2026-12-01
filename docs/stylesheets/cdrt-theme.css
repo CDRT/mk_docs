@@ -131,6 +131,44 @@
   }
 }
 
+/* ThinkVantage wordmark (overrides/partials/header.html), centered
+   in the header. Shown only on wide screens; below that it is hidden so it
+   never crowds the menu button, title and search. It fades out while the
+   page title slides into the header on scroll and while search is open. */
+.cdrt-tagline {
+  display: none;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-header__inner {
+    position: relative;
+  }
+
+  .cdrt-tagline {
+    align-items: center;
+    display: flex;
+    height: 100%;
+    left: 50%;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    transition: opacity .25s;
+  }
+
+  .cdrt-tagline__logo {
+    display: block;
+    height: 1.6rem;
+    max-height: 100%;
+    width: auto;
+  }
+
+  .md-header__title--active .cdrt-tagline,
+  [data-md-toggle="search"]:checked ~ .md-header .cdrt-tagline {
+    opacity: 0;
+  }
+}
+
 .md-header__option .md-icon,
 .md-header__button.md-icon {
   color: var(--md-primary-bg-color);
