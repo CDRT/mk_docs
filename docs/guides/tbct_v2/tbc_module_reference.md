@@ -495,7 +495,7 @@ Show-LnvWmiSettings
     ```
 
     **Description:**
-    Imports a file to apply a new password to a machine that currently has a password set.
+    Imports a file to change a password on a machine that currently has a password set or sets an initial password if a machine is booted to [System Deployment Boot Mode](https://docs.lenovocdrt.com/ref/bios/sdbm/).
 
     **Parameters:**
 
