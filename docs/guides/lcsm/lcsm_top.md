@@ -16,6 +16,13 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 
 ??? note "What's New"
 
+    ??? note "December 10, 2026:  Version 2.5.0"
+
+        - Added Find-LnvEoS: Returns the End of Support date for a machine type, or for the running Lenovo system when no machine type is specified.
+        - Added Find-LnvGFXPack: Returns the available graphics driver packs for a machine type. Use -Latest to return only the newest pack.
+        - Changed Get-LnvBatteryInfo: Added HealthPercent (full charge capacity / design capacity) and ChargePercent (remaining capacity / full charge capacity), plus LCV_* properties from Lenovo Commercial Vantage when it is installed on a single-battery system. Capacity, voltage and rate properties are now numbers instead of strings, and PowerOnline, Charging and Discharging are now booleans instead of strings; a property is $null when its value could not be read. Scripts that treat these properties as text may need to be updated. Errors are now reported as warnings instead of being included in the output.
+        - Removed Add-LnvMTOS, Get-LnvMTOSList, Get-LnvUpdatesNotification and Remove-LnvMTOS. These cmdlets managed the local updates database file (lnvUpdatesDatabase.json) and are no longer part of the module. Scripts that call them must be updated. Recommend using [Lenovo Updates Dashboard](https://blog.lenovocdrt.com/introducing-the-lenovo-updates-dashboard/) instead.
+
     ??? note "April 16, 2026:  Version 2.4.2"
 
         Removed "curly quotes" from Add-LnvMTOS. ***(how did those get in there??)*** Thanks for reporting jces3.
@@ -103,15 +110,7 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
     Get-LnvDriverPack -MachineType 21DD -WindowsVersion 11 -OSBuildVersion Latest
     ```
 
-??? note "Scenario 3: Build a Local Update Repository from a List of Machine Types"
-
-    ```powershell
-    Add-LnvMTOS -MachineType "21DD" -OS "Win11"
-    Add-LnvMTOS -MachineType "21AH" -OS "Win10"
-    Get-LnvUpdatesRepo -RepositoryPath "C:\Updates" -PackageTypes "1,2,3"
-    ```
-
-??? note "Scenario 4: Find All Available BIOS Updates"
+??? note "Scenario 3: Find All Available BIOS Updates"
 
     ```powershell
     Find-LnvBiosInfo -MachineType "21DD" | Select-Object Version, AvailableVersion, UpdateUrl, CVEs
@@ -129,7 +128,7 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 
 ### Updates & Drivers
 
-[`Find-LnvUpdate`](#find-lnvupdate) | [`Find-LnvDriverPack`](#find-lnvdriverpack) | [`Get-LnvDriverPack`](#get-lnvdriverpack) | [`Get-LnvUpdatesNotification`](#get-lnvupdatesnotification) | [`Get-LnvMTOSList`](#get-lnvmtoslist) | [`Add-LnvMTOS`](#add-lnvmtos) | [`Remove-LnvMTOS`](#remove-lnvmtos)
+[`Find-LnvUpdate`](#find-lnvupdate) | [`Find-LnvDriverPack`](#find-lnvdriverpack) | [`Get-LnvDriverPack`](#get-lnvdriverpack)
 
 ### Hardware & Peripherals
 
@@ -147,7 +146,6 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 
 | Cmdlet | Category | Purpose | Version |
 | --- | ---- | --- | --- |
-| [`Add-LnvMTOS`](#add-lnvmtos) | Updates | Add Machine Type + OS to tracking database | 2.3.0 |
 | [`Add-LnvSUCommandLine`](#add-lnvsucmdline) | Utilities | Configure System Update admin command line | 1.0.0 |
 | [`Add-LnvSULogging`](#add-lnvsulogging) | Utilities | Enable/disable System Update logging | 1.0.0 |
 | [`Export-LnvUpdateRetrieverConfig`](#export-lnvupdateretrieverconfig) | Utilities | Export Update Retriever settings as .reg file | 1.0.0 |
@@ -171,17 +169,14 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 | [`Get-LnvDriverPack`](#get-lnvdriverpack) | Updates | Download driver pack for specified model | 1.0.0 |
 | [`Get-LnvMachineType`](#get-lnvmachinetype) | Device | Get machine type of running system | 1.0.0 |
 | [`Get-LnvModelName`](#get-lnvmodelname) | Device | Get model name of running system | 1.0.0 |
-| [`Get-LnvMTOSList`](#get-lnvmtoslist) | Updates | Get list of tracked Machine Type + OS pairs | 2.3.0 |
 | [`Get-LnvProductNumber`](#get-lnvproductnumber) | Device | Get 10-character product number | 1.0.0 |
 | [`Get-LnvSerial`](#get-lnvserial) | Device | Get serial number of running system | 1.0.0 |
 | `Get-LnvUpdate` | Updates | **Removed in 2.4.2 - Use Lenovo.Client.Update module instead.** | - |
-| [`Get-LnvUpdatesNotification`](#get-lnvupdatesnotification) | Updates | Show new updates in tracked catalogs | 2.3.0 |
 | `Get-LnvUpdatesRepo` | Updates | **Removed in 2.4.2 - Use Lenovo.Client.Update module instead.** | - |
 | [`Get-LnvWarranty`](#get-lnvwarranty) | Warranty | Get warranty information from WMI | 2.0.0 |
 | [`Get-LnvWUFriendlyName`](#get-lnvwufriendlyname) | Hardware | Get Windows Update driver names and versions | 2.3.0 |
 | [`Invoke-LnvCVLogViewer`](#invoke-lnvcvlogviewer) | Utilities | Parse and analyze Commercial Vantage System Update Addin log files with color-coded summaries | 2.4.0 |
 | [`Invoke-LnvTILogViewer`](#invoke-lnvtilogviewer) | Utilities | Parse Lenovo ThinInstaller log files and produce concise summaries | 2.4.0 |
-| [`Remove-LnvMTOS`](#remove-lnvmtos) | Updates | Remove Machine Type + OS from tracking database | 2.3.0 |
 | [`Show-LnvApplicableUpdate`](#show-lnvapplicableupdate) | Utilities | Get applicable updates from trace log | 1.0.0 |
 
 ## Installation & Setup
@@ -205,7 +200,7 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 
 ??? note "Manual Installation"
 
-    The module itself is currently available for manual download here: [Lenovo.Client.Scripting_2.4.2.zip](https://download.lenovo.com/cdrt/tools/Lenovo.Client.Scripting_2.4.2.zip)
+    The module itself is currently available for manual download here: [Lenovo.Client.Scripting_2.4.2.zip](https://download.lenovo.com/cdrt/tools/Lenovo.Client.Scripting_2.5.0.zip)
 
     The zip file contains the `Lenovo.Client.Scripting` module folder with:
     - `Lenovo.Client.Scripting.psm1` : module script
@@ -285,40 +280,6 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 ## Cmdlet Reference
 
 Below are all available cmdlets organized alphabetically. Each cmdlet shows its purpose, syntax, parameters, and usage examples.
-
-<a id="add-lnvmtos"></a>
-??? note "Add-LnvMTOS"
-
-    **Purpose:** Add a Machine Type + OS combination to the updates tracking database (lnvUpdatesDatabase.json) to monitor for new updates.
-
-    **Syntax:**
-    ```powershell
-    Add-LnvMTOS -MachineType <String> -OS <String> [-ListPath <String>]
-    ```
-
-    **Parameters:**
-
-    | Parameter | Type | Mandatory | Description |
-    |-----------|------|-----------|-------------|
-    | MachineType | String | True | 4-character machine type code |
-    | OS | String | True | Operating system ("Win10" or "Win11") |
-    | ListPath | String | False | Path where database will be stored (default: C:\ProgramData\Lenovo\ClientScriptingModule\) |
-
-    **Examples:**
-
-    ```powershell
-    # Add ThinkPad 21DD Win11 to tracking database
-    Add-LnvMTOS -MachineType 21DD -OS Win11
-
-    # Add to custom location
-    Add-LnvMTOS -MachineType 21DD -OS Win11 -ListPath "C:\CustomLocation"
-    ```
-
-    !!! note "Note"
-        The database file (lnvUpdatesDatabase.json) is created automatically if it doesn't exist. It stores Machine Type, OS, CRC, and a list of available updates from the System Update catalog.
-
-        **Related Cmdlets:**
-        [Get-LnvMTOSList](#get-lnvmtoslist) | [Remove-LnvMTOS](#remove-lnvmtos) | [Get-LnvUpdatesNotification](#get-lnvupdatesnotification)
 
 <a id="add-lnvsucmdline"></a>
 ??? note "Add-LnvSUCommandLine"
@@ -1034,35 +995,6 @@ Below are all available cmdlets organized alphabetically. Each cmdlet shows its 
     !!! note "Note"
         Returns the friendly model name (e.g., "ThinkPad P1") from WMI.
 
-<a id="get-lnvmtoslist"></a>
-??? note "Get-LnvMTOSList"
-
-    **Purpose:** Get list of Machine Type + OS pairs from the updates tracking database (lnvUpdatesDatabase.json).
-
-    **Syntax:**
-    ```powershell
-    Get-LnvMTOSList [-ListPath <String>]
-    ```
-
-    **Parameters:**
-
-    | Parameter | Type | Mandatory | Description |
-    |-----------|------|-----------|-------------|
-    | ListPath | String | False | Path to folder containing lnvUpdatesDatabase.json (default: C:\ProgramData\Lenovo\ClientScriptingModule) |
-
-    **Examples:**
-
-    ```powershell
-    # Get list from default location
-    Get-LnvMTOSList
-
-    # Get list from custom database location
-    Get-LnvMTOSList -ListPath "C:\ProgramData\Lenovo\ClientScriptingModule"
-    ```
-
-    !!! note "Note"
-        Returns all Machine Type + OS pairs that are being tracked for updates in lnvUpdatesDatabase.json.
-
 <a id="get-lnvproductnumber"></a>
 ??? note "Get-LnvProductNumber"
 
@@ -1110,39 +1042,6 @@ Below are all available cmdlets organized alphabetically. Each cmdlet shows its 
 
     !!! note "Note"
         Returns the device serial number from WMI.
-
-<a id="get-lnvupdatesnotification"></a>
-??? note "Get-LnvUpdatesNotification"
-
-    **Purpose:** Display new updates added to tracked System Update catalogs since last check.
-
-    **Syntax:**
-    ```powershell
-    Get-LnvUpdatesNotification [-ListPath <String>] [-ListAll]
-    ```
-
-    **Parameters:**
-
-    | Parameter | Type | Mandatory | Description |
-    |-----------|------|-----------|-------------|
-    | ListPath | String | False | Path to folder containing lnvUpdatesDatabase.json (default: standard location) |
-    | ListAll | Switch | False | Show full list at command prompt instead of grid-view |
-
-    **Examples:**
-
-    ```powershell
-    # Display grid-view of new updates
-    Get-LnvUpdatesNotification
-
-    # Show full list at command prompt
-    Get-LnvUpdatesNotification -ListAll
-
-    # Use custom database location
-    Get-LnvUpdatesNotification -ListPath "C:\CustomPath"
-    ```
-
-    !!! note "Note"
-        Tracks catalogs by CRC (Cyclic Redundancy Check) and identifies new updates since last execution. Grid-view allows clicking an update to view its readme. Requires Add-LnvMTOS to be used first to track models.
 
 <a id="get-lnvwarranty"></a>
 ??? note "Get-LnvWarranty"
@@ -1320,37 +1219,6 @@ Below are all available cmdlets organized alphabetically. Each cmdlet shows its 
 
     **Related Cmdlets:**
     [Invoke-LnvCVLogViewer](#invoke-lnvcvlogviewer)
-
-<a id="remove-lnvmtos"></a>
-??? note "Remove-LnvMTOS"
-
-    **Purpose:** Remove a Machine Type + OS combination from the updates database (lnvUpdatesDatabase.json).
-
-    **Syntax:**
-    ```powershell
-    Remove-LnvMTOS -MachineType <String> -OS <String> [-ListPath <String>]
-    ```
-
-    **Parameters:**
-
-    | Parameter | Type | Mandatory | Description |
-    |-----------|------|-----------|-------------|
-    | MachineType | String | True | 4-character machine type (e.g., "21DD") |
-    | OS | String | True | Operating system to remove ("Win10" or "Win11") |
-    | ListPath | String | False | Path to folder containing lnvUpdatesDatabase.json (default: C:\ProgramData\Lenovo\ClientScriptingModule\) |
-
-    **Examples:**
-
-    ```powershell
-    # Remove Win11 entries for machine type 21DD
-    Remove-LnvMTOS -MachineType 21DD -OS Win11
-
-    # Remove from custom database location
-    Remove-LnvMTOS -MachineType 11W2 -OS Win11 -ListPath "C:\ProgramData\Lenovo\ClientScriptingModule\"
-    ```
-
-    **Related Cmdlets:**
-    [Add-LnvMTOS](#add-lnvmtos) | [Get-LnvMTOSList](#get-lnvmtoslist)
 
 <a id="show-lnvapplicableupdate"></a>
 ??? note "Show-LnvApplicableUpdate"
