@@ -128,7 +128,7 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 
 ### Updates & Drivers
 
-[`Find-LnvUpdate`](#find-lnvupdate) | [`Find-LnvDriverPack`](#find-lnvdriverpack) | [`Get-LnvDriverPack`](#get-lnvdriverpack)
+[`Find-LnvUpdate`](#find-lnvupdate) | [`Find-LnvDriverPack`](#find-lnvdriverpack) | [`Find-LnvGFXPack`](#find-lnvgfxpack) | [`Get-LnvDriverPack`](#get-lnvdriverpack)
 
 ### Hardware & Peripherals
 
@@ -138,9 +138,9 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 
 [`Find-LnvTool`](#find-lnvtool) | [`Add-LnvSUCommandLine`](#add-lnvsucmdline) | [`Add-LnvSULogging`](#add-lnvsulogging) | [`Export-LnvUpdateRetrieverConfig`](#export-lnvupdateretrieverconfig) | [`Show-LnvApplicableUpdate`](#show-lnvapplicableupdate)
 
-### Warranty
+### Warranty & Lifecycle
 
-[`Get-LnvWarranty`](#get-lnvwarranty)
+[`Get-LnvWarranty`](#get-lnvwarranty) | [`Find-LnvEoS`](#find-lnveos)
 
 ## Quick Reference Table
 
@@ -153,6 +153,8 @@ The Lenovo Client Scripting Module (LCSM) is a comprehensive PowerShell module c
 | [`Find-LnvBiosInfo`](#find-lnvbiosinfo) | BIOS | Search BIOS information by machine type or code | 1.0.0 |
 | [`Find-LnvDockModel`](#find-lnvdockmodel) | Hardware | Get dock model name by machine type | 1.0.0 |
 | [`Find-LnvDriverPack`](#find-lnvdriverpack) | Updates | List available driver packs for a model | 1.0.0 |
+| [`Find-LnvEoS`](#find-lnveos) | Warranty | Get End of Support date for a machine type | 2.5.0 |
+| [`Find-LnvGFXPack`](#find-lnvgfxpack) | Updates | List available graphics driver packs for a model | 2.5.0 |
 | [`Find-LnvHSAPack`](#find-lnvhsapack) | Hardware | List available HSA packs for a model | 2.2.0 |
 | [`Find-LnvMachineType`](#find-lnvmachinetype) | Device | Search machine types by model name | 1.0.0 |
 | [`Find-LnvModel`](#find-lnvmodel) | Device | Get model name from machine type | 1.0.0 |
@@ -500,6 +502,80 @@ Below are all available cmdlets organized alphabetically. Each cmdlet shows its 
 
     !!! note "Note"
         Output fields: "Model" (model name), "OS" (win10/win11), "OSVersion" (e.g. 21H2, 22H2), "SHA256", "MD5", "DateReleased" and "URL" (URL to executable). Use Where-Object to filter by OS and version.
+
+<a id="find-lnveos"></a>
+??? note "Find-LnvEoS"
+
+    **Purpose:** Return the End of Support date for a machine type. When no machine type is specified, the machine type of the running Lenovo system is used.
+
+    **Syntax:**
+    ```powershell
+    Find-LnvEoS [[-MachineType] <String>]
+    ```
+
+    **Parameters:**
+
+    | Parameter | Type | Mandatory | Description |
+    | --- | --- | --- | --- |
+    | MachineType | String | False | 4-character machine type (uses system's machine type if omitted) |
+
+    **Examples:**
+
+    ```powershell
+    # Get End of Support date for the current device
+    Find-LnvEoS
+
+    # Get End of Support date for a specific machine type
+    Find-LnvEoS -MachineType 20WN
+
+    # Shorthand syntax
+    Find-LnvEoS 21YC
+
+    # Return only the End of Support date
+    (Find-LnvEoS -MachineType 20WN).EndOfSupportDate
+    ```
+
+    !!! note "Note"
+        Output fields: "Model", "MachineType", "Platform", "LastOrderDate" and "EndOfSupportDate". The date fields are `[datetime]` values; "LastOrderDate" is empty when no date is published. Data is retrieved from the [Lenovo product dates feed](https://cdrt.github.io/api/lnv-dates.json), so an internet connection is required. When run without `-MachineType` on a non-Lenovo system, the cmdlet returns a warning and no output.
+
+        **Related Cmdlets:**
+        [Get-LnvWarranty](#get-lnvwarranty) | [Get-LnvMachineType](#get-lnvmachinetype)
+
+<a id="find-lnvgfxpack"></a>
+??? note "Find-LnvGFXPack"
+
+    **Purpose:** Return a list of available graphics (GFX) driver packs for a specified machine type, including OS, build version, brand, release date, CRC, and URL to the package executable.
+
+    **Syntax:**
+    ```powershell
+    Find-LnvGFXPack [-MachineType] <String> [-Latest]
+    ```
+
+    **Parameters:**
+
+    | Parameter | Type | Mandatory | Description |
+    | --- | --- | --- | --- |
+    | MachineType | String | True | 4-character machine type |
+    | Latest | Switch | False | Return only the latest graphics driver pack |
+
+    **Examples:**
+
+    ```powershell
+    # List all graphics driver packs for machine type
+    Find-LnvGFXPack -MachineType 21Q8
+
+    # Get only the latest graphics driver pack
+    Find-LnvGFXPack -MachineType 21Q8 -Latest
+
+    # Filter by Windows version and build to get a specific URL
+    $url = (Find-LnvGFXPack -MachineType 21Q8 | Where-Object { (($_.OS -eq 'win11') -and ($_.version -eq '25H2')) }).'#text'
+    ```
+
+    !!! note "Note"
+        Output fields: "os" (win11), "version" (e.g. 24H2, 25H2), "brand", "date", "crc" and "#text" (URL to executable). Use Where-Object to filter by OS and version.
+
+        **Related Cmdlets:**
+        [Find-LnvDriverPack](#find-lnvdriverpack) | [Find-LnvHSAPack](#find-lnvhsapack)
 
 <a id="find-lnvhsapack"></a>
 ??? note "Find-LnvHSAPack"
