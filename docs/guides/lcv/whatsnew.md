@@ -5,33 +5,50 @@ description: Latest features and updates for Commercial Vantage
 
 # What's New
 
-## Latest Release: v20.2606.24 (September 11, 2026)
+## Latest Release: v20.2608.19 (September 11, 2026)
 
 ### Main Application
 
-- Added an in-product tutorial experience covering key LCV areas including Welcome, System Update, Device Diagnostics, and Battery Health
-- Simplified visuals by replacing complex illustration with cleaner, icon-based designs across LCV, System Update, and Diagnostics
-- "Hardware Scan" page renamed to "Device Diagnostics"
-- Enabled thermal telemetry collection for CPU, GPU, and disk to support data-driven improvements
-- Added page view and engagement metrics for Device Diagnostics
+- Introduced Lena / AI Agent within Commercial Vantage for consumer-purchased devices that have Commercial Vantage preloaded.
+- Improved System Insights user experience
+- Added option to enable/disable Clean Your Device keyboard shortcut
+- Expanded Smart Engine TWS (True Wireless Stereo) feature support across additional ThinkPad Models
+- Added ability to Export/Import settings from Commercial Vantage that are only controlled by the app and not group policies. [More details here](../configuration/#device-settings-configuration-import-and-export)
 
-### New Group Policies
+### System Update
 
-- **Device - System update - Auto update - Disable Retry if Scheduled Is Missed**: When Enabled, Auto update will not run as soon as possible if a scheduled execution window is missed and will wait until the next scheduled Auto update.
-- **Device - Device settings - SmartMeetingAssist**: Enabled or disables the entire Smart Meeting Assistant feature suite.
-
-!!! note "Smart Meeting Assistant features"
-    The Smart Meeting Assistant features will only appear on devices that support it. On startup, GestureDetectionAddin performs a one-time capability check. Only when all three checks pass will it report to Vantage that the machine supports this feature. The checks are:
-
-    1. Whether the system's camera privacy permission is granted for application use;
-    2. Whether an available RGB physical camera exists on the machine;
-    3. Whether the camera can be successfully opened in shared mode and its list of supported formats does not contain the MJPG format.
-
-    If any one of these conditions is not met, the feature will not be made available to the user.
+- Added `-EnableLog` parameter to SU Helper. When specified, detailed update-process logs are generated in the logs folder under the SU Helper installation directory to support troubleshooting.
+- Changed the behavior of SU Helper to wait for SU Addin to complete in order to support OSD scenarios when using the -ThinInstaller option of Vantageinstaller for a "headless" installation of Commercial Vantage.
+- Improved handling of the initial automated check for updates (RunOnce Task) when the device is or has been managed by LDO.
 
 ---
 
 ## Release History
+
+??? note "v20.2606.24 (September 11, 2026)
+
+    ### Main Application
+
+    - Added an in-product tutorial experience covering key LCV areas including Welcome, System Update, Device Diagnostics, and Battery Health
+    - Simplified visuals by replacing complex illustration with cleaner, icon-based designs across LCV, System Update, and Diagnostics
+    - "Hardware Scan" page renamed to "Device Diagnostics"
+    - Enabled thermal telemetry collection for CPU, GPU, and disk to support data-driven improvements
+    - Added page view and engagement metrics for Device Diagnostics
+
+    ### New Group Policies
+
+    - **Device - System update - Auto update - Disable Retry if Scheduled Is Missed**: When Enabled, Auto update will not run as soon as possible if a scheduled execution window is missed and will wait until the next scheduled Auto update.
+    - **Device - Device settings - SmartMeetingAssist**: Enabled or disables the entire Smart Meeting Assistant feature suite.
+
+    !!! note "Smart Meeting Assistant features"
+        The Smart Meeting Assistant features will only appear on devices that support it. On startup, GestureDetectionAddin performs a one-time capability check. Only when all three checks pass will it report to Vantage that the machine supports this feature. The checks are:
+
+        1. Whether the system's camera privacy permission is granted for application use;
+        2. Whether an available RGB physical camera exists on the machine;
+        3. Whether the camera can be successfully opened in shared mode and its list of supported formats does not contain the MJPG format.
+
+        If any one of these conditions is not met, the feature will not be made available to the user.
+
 
 ??? note "v20.2603.19.0 (June 30, 2026)"
 
