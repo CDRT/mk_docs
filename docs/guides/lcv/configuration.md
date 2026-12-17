@@ -33,7 +33,7 @@ If your PCs are joined to a domain, and you are familiar with Group Policy Admin
 
 - **Computer Configuration -> Administrative Templates -> Commercial Vantage**
 
-The settings listed in the Policy Editor allow controlling which parts of the Commercial Vantage User Interface are displayed to the user. For example, you can enable the "Turn off Wifi Security" policy to hide the WiFi Security feature of Commercial Vantage.
+The settings listed in the Policy Editor allow controlling which parts of the Commercial Vantage User Interface are displayed to the user. For example, you can enable the "Turn off Wifi Security" policy to hide the WiFi Security feature of Commercial Vantage. These policies do not configure the individual hardware settings that are exposed through the application; for that, please see [Device Settings Configuration Import and Export.](#device-settings-configuration-import-and-export)
 
 For more information about using Group Policy Administrative Templates, please refer to the following Microsoft documentation: [How to create and manage the Central Store for Group Policy Administrative Templates](https://support.microsoft.com/help/3087759/how-to-create-and-manage-the-central-store-for-group-policy-administra).
 
@@ -51,6 +51,29 @@ Commercial Vantage can also be configured by importing .reg file(s) to your PCs 
 8. Right-click on **Commercial Vantage** , and then choose the option to Export
 9. Save the registry file to your PC
 10. On the PCs where you are deploying Commercial Vantage, import this registry file. This can be done before, during, or after the deployment of Commercial Vantage.
+
+## Device Settings Configuration Import and Export
+
+This is a new capability introduced in 26.8. It provides the ability to apply a prepared configuration onto a PC or to save the configuration that is already set on the PC. This requires that you have at least version 26.8 installed on the PC first. It is recommeded that you install LCV on the PC and go through the application to configure the various device settings as needed. Then, using VantageInstaller.exe, you can save that configuration to a file that can be deployed to the rest of your PCs using VantageInstaller.exe.
+
+To save the configuration from a PC you have already set up:
+
+`.\VantageInstaller.exe Export -Path C:\Deploy\vantage-config.json`
+
+Run this while signed in on the device. The installer utility writes the current configuration to the path you give and shows the result on the screen.
+
+If the installer utility reports "Unable to export config in SYSTEM account, please run as a standard user", it means the utility was launched under the System context which will not allow access to the configuration details. Sign in and run the export command again.
+
+If the installer utility reports "Unable to find AutoConfigCLI, please ensure you have installed Standard Commercial Vantage Suites", then make sure you installed the full Lenovo Commercial Vantage v26.8 or higher and then run the command again.
+
+To import a configuration file:
+
+`.\VantageInstaller.exe Import -Path C:\Deploy\vantage-config.json`
+
+Replace the path with the file you want to import. The file must already be on the PC and Lenovo Commercial Vantage v26.8 or higher must already be installed.
+
+- When you run this from a deployment tool as the Windows SYSTEM account, the installer stores that file as the preset. Restart the PC. The settings take effect gradually after the restart. The installer reports "Preset Imported, the settings will take effect gradually after reboot."
+- When you run this while signed in, the installer imports the file immediately and shows the result on the screen.
 
 ## Feature Configuration
 
@@ -1620,3 +1643,4 @@ The following policies toggle System Update behavior on or off. For policies wit
     ```xml
     <disabled/>
     ```
+
