@@ -33,7 +33,7 @@ If your PCs are joined to a domain, and you are familiar with Group Policy Admin
 
 - **Computer Configuration -> Administrative Templates -> Commercial Vantage**
 
-The settings listed in the Policy Editor allow controlling which parts of the Commercial Vantage User Interface are displayed to the user. For example, you can enable the "Turn off Wifi Security" policy to hide the WiFi Security feature of Commercial Vantage. These policies do not configure the individual hardware settings that are exposed through the application; for that, please see  
+The settings listed in the Policy Editor allow controlling which parts of the Commercial Vantage User Interface are displayed to the user. For example, you can enable the "Turn off Wifi Security" policy to hide the WiFi Security feature of Commercial Vantage. These policies do not configure the individual hardware settings that are exposed through the application; for that, please see [Device Settings Configuration Import and Export.](#device-settings-configuration-import-and-export)
 
 For more information about using Group Policy Administrative Templates, please refer to the following Microsoft documentation: [How to create and manage the Central Store for Group Policy Administrative Templates](https://support.microsoft.com/help/3087759/how-to-create-and-manage-the-central-store-for-group-policy-administra).
 
