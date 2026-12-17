@@ -16,7 +16,7 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
 - Windows 11
 - PowerShell 5.1
 - Administrator rights for repository write operations
-- Internet access to Lenovo download servers for catalog queries and package downloads
+- Internet access to Lenovo download servers for catalog queries and package downloads, either directly or through a proxy
 
 ---
 
@@ -31,6 +31,7 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
 | [`Set-LnvRMRepository`](#set-lnvrmrepository) | Modify repository settings or switch the active repository |
 | [`Remove-LnvRMRepository`](#remove-lnvrmrepository) | Unregister a repository from configuration |
 | [`Add-LnvRMModel`](#add-lnvrmmodel) | Register a Lenovo model for update searches |
+| [`Import-LnvRMModel`](#import-lnvrmmodel) | Add models in bulk from a CSV file |
 | [`Get-LnvRMModel`](#get-lnvrmmodel) | List configured models |
 | [`Remove-LnvRMModel`](#remove-lnvrmmodel) | Remove a model from the configuration |
 | [`Search-LnvRMUpdate`](#search-lnvrmupdate) | Query Lenovo catalogs for available updates |
@@ -39,9 +40,14 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
 | [`Set-LnvRMUpdateStatus`](#set-lnvrmupdatestatus) | Promote or demote a package between Test and Active |
 | [`Remove-LnvRMUpdate`](#remove-lnvrmupdate) | Remove a package from the repository |
 | [`Sync-LnvRMSupportedSystem`](#sync-lnvrmsupportedsystem) | Add missing model associations to existing packages |
+| [`Update-LnvRMCategory`](#update-lnvrmcategory) | Record the category and package type of updates for a repository |
 | [`Get-LnvRMAuditLog`](#get-lnvrmauditlog) | Read repository audit log entries |
 | [`Get-LnvRMPreference`](#get-lnvrmpreference) | Read an application preference value |
 | [`Set-LnvRMPreference`](#set-lnvrmpreference) | Write an application preference value |
+| [`Test-LnvRMConnection`](#test-lnvrmconnection) | Test the connection to Lenovo's servers with the current proxy settings |
+| [`Set-LnvRMProxyCredential`](#set-lnvrmproxycredential) | Set the account used to sign in to the proxy |
+| [`Get-LnvRMProxyCredential`](#get-lnvrmproxycredential) | Show the proxy account in use |
+| [`Remove-LnvRMProxyCredential`](#remove-lnvrmproxycredential) | Remove the proxy account |
 
 ---
 
@@ -215,6 +221,64 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     Add-LnvRMModel -MachineType '11SX' -FriendlyName 'ThinkCentre M75q Gen 2' -OS 'Windows 11'
     ```
 
+<a id="import-lnvrmmodel"></a>
+??? note "Import-LnvRMModel"
+
+    **Synopsis:** Adds models in bulk from a CSV file.
+
+    **Description:** Checks every row in the file, then adds all valid rows to the configuration in a single write. Each row is returned with a status and, if it wasn't added, a reason.
+
+    **Parameters:**
+
+    | Parameter | Type | Required | Description |
+    | --- | --- | --- | --- |
+    | `-Path` | String | Yes | Path to the CSV file. |
+    | `-Delimiter` | String | No | Delimiter used in the file. Default: `,`. |
+    | `-ValidateMachineType` | Switch | No | Check each machine type and OS against Lenovo's online catalog before adding it. Requires internet access. |
+    | `-MaxConcurrent` | Int | No | Maximum parallel catalog requests with `-ValidateMachineType`, from `1` to `32`. Default: `8`. |
+
+    **CSV columns:** All three columns are required. Header names are not case-sensitive.
+
+    | Column | Accepted header names | Valid values |
+    | --- | --- | --- |
+    | `MachineType` | `MachineType`, `Machine Type`, `MTM`, `MT`, `Type` | Exactly 4 letters or digits |
+    | `FriendlyName` | `FriendlyName`, `Friendly Name`, `Name`, `Model`, `Description` | Letters, digits, spaces, and `' - _ . ( ) ,` |
+    | `OS` | `OS`, `OperatingSystem`, `Operating System` | `Windows 10` or `Windows 11`. Short forms such as `Win11` and `11` are accepted. |
+
+    ``` text title="models.csv"
+    MachineType,FriendlyName,OS
+    21NT,ThinkPad X1 Carbon Gen 11,Windows 11
+    20FU,ThinkPad T470,Windows 10
+    ```
+
+    **Supports:** `-WhatIf`, `-Confirm`
+
+    **Output:** One object per row with the following properties:
+
+    | Property | Description |
+    | --- | --- |
+    | `Line` | Line number in the file. The header is line 1. |
+    | `MachineType`, `FriendlyName`, `OS` | Values read from the row |
+    | `Status` | `Added`, `Skipped` (already configured, repeated in the file, or not confirmed), or `Invalid` |
+    | `Reason` | Why the row wasn't added |
+
+    !!! note "Connection problems are reported as Invalid"
+        With `-ValidateMachineType`, a row is also marked `Invalid` if the catalog request fails because of a network or proxy problem. Check the `Reason` text, and run [`Test-LnvRMConnection`](#test-lnvrmconnection) if many rows fail.
+
+    **Examples:**
+
+    ```powershell
+    # Preview the import without changing the configuration
+    Import-LnvRMModel -Path .\models.csv -WhatIf
+
+    # Import all valid rows
+    Import-LnvRMModel -Path .\models.csv
+
+    # Check each machine type online and list only the rows that were not added
+    Import-LnvRMModel -Path .\models.csv -ValidateMachineType |
+        Where-Object { $_.Status -ne 'Added' }
+    ```
+
 <a id="get-lnvrmmodel"></a>
 ??? note "Get-LnvRMModel"
 
@@ -307,6 +371,8 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     | `DescriptorSHA256` | Expected SHA-256 hash of the descriptor |
     | `ApplicableModels` | Array of machine type and OS objects this package applies to |
 
+    If the proxy refuses the requests (HTTP 407), the search stops, returns no updates, and writes an error with the ErrorId `ProxyAuthRequired`. Set an account with [`Set-LnvRMProxyCredential`](#set-lnvrmproxycredential) and search again.
+
     **Examples:**
 
     ```powershell
@@ -349,6 +415,11 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     | `Downloaded` | Array of packages successfully written to the repository |
     | `SignatureSkipped` | Array of `LnvRM.SignatureFailure` objects for packages rejected due to signature failure |
     | `ExternalFileFailures` | Array of `LnvRM.ExternalFileFailure` objects for packages where a required external file could not be downloaded |
+    | `ProxyAuthRequired` | `True` if the batch stopped because the proxy refused a download (HTTP 407) |
+    | `ProxyAuthFailure` | `LnvRM.ProxyAuthFailure` object with the `PackageID`, `Title`, and `Reason` for the refused package, or empty |
+    | `NotAttempted` | Array of updates that were not tried because the batch stopped |
+
+    A proxy refusal stops the whole batch, because the proxy would refuse the remaining downloads too. The refused package's folder is removed, and packages that already downloaded stay in the repository.
 
     **Examples:**
 
@@ -492,6 +563,36 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     Sync-LnvRMSupportedSystem -RepositoryPath (Get-LnvRMRepository -ActiveOnly).Path -Updates $updates
     ```
 
+<a id="update-lnvrmcategory"></a>
+??? note "Update-LnvRMCategory"
+
+    **Synopsis:** Records the category and package type of updates for a repository.
+
+    **Description:** Saves the `Category` and `PackageType` values from `Search-LnvRMUpdate` results to a `categories.json` file in the repository folder, because `database.xml` can't store them. Empty values are skipped, so they never overwrite a stored value. `database.xml` is not changed.
+
+    `Save-LnvRMUpdate` calls this cmdlet automatically for packages it downloads, and the GUI calls it for packages already in the repository. If you manage a repository with scripts, run it yourself to fill in values for packages downloaded before categories were recorded.
+
+    **Parameters:**
+
+    | Parameter | Type | Required | Description |
+    | --- | --- | --- | --- |
+    | `-Update` | Object[] | Yes | One or more update objects from `Search-LnvRMUpdate`. Accepts pipeline input. |
+    | `-Repository` | String | No | Override the active repository path. |
+
+    **Supports:** `-WhatIf`, `-Confirm`
+
+    **Output:** The number of category and type values added or changed.
+
+    **Examples:**
+
+    ```powershell
+    # Record categories for the active repository
+    Search-LnvRMUpdate | Update-LnvRMCategory
+
+    # Record categories for a specific repository
+    Search-LnvRMUpdate | Update-LnvRMCategory -Repository 'D:\LenovoUpdates\Staging'
+    ```
+
 ---
 
 #### Audit and Preferences
@@ -532,6 +633,7 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     | `STATUS_CHANGE` | A package status was changed between Test and Active |
     | `SIGNATURE_FAIL` | A package was rejected because signature verification failed |
     | `EXTERNAL_FAIL` | A package was rejected because a required external file could not be downloaded |
+    | `DOWNLOAD_FAIL` | The proxy refused a download (HTTP 407) and the batch was stopped |
     | `SYNC` | Supported systems were added to an existing package |
 
     **Examples:**
@@ -571,12 +673,19 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     | Name | Valid Values | Description |
     | --- | --- | --- |
     | `DownloadMethod` | `BITS`, `WebClient` | Controls how files are transferred during `Save-LnvRMUpdate` |
+    | `ProxyMode` | `System`, `None`, `Manual` | `System` (default) uses the current user's Windows proxy settings, or the machine-wide WinHTTP proxy when running as SYSTEM. `None` connects directly. `Manual` uses `ProxyUrl` and `ProxyBypass`. |
+    | `ProxyUrl` | Proxy address and port | Used in `Manual` mode. Example: `http://proxy.contoso.com:8080` |
+    | `ProxyBypass` | Host names separated by `;` or `,` | Hosts that skip the proxy in `Manual` mode. Wildcards are allowed, and `<local>` means host names without a dot. Example: `*.contoso.local;<local>` |
+    | `ProxyUseDefaultCredentials` | `true`, `false` | `true` (default) signs in to the proxy with the Windows account. Ignored while an account is set with `Set-LnvRMProxyCredential`. |
 
     **Examples:**
 
     ```powershell
     # Check the current download method
     Get-LnvRMPreference -Name 'DownloadMethod'
+
+    # Check the current proxy mode
+    Get-LnvRMPreference -Name 'ProxyMode'
     ```
 
 <a id="set-lnvrmpreference"></a>
@@ -584,16 +693,24 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
 
     **Synopsis:** Writes an application preference value to the configuration.
 
-    **Description:** Sets a named preference value. The `DownloadMethod` preference is validated against `BITS` and `WebClient`. Other names are accepted without validation for forward compatibility. The reserved names `ActiveRepository`, `Repositories`, and `Models` are rejected - use the appropriate cmdlets for those.
+    **Description:** Sets a named preference value. The `DownloadMethod` and proxy preferences are validated against the values listed under [`Get-LnvRMPreference`](#get-lnvrmpreference). Other names are accepted without validation for forward compatibility. The reserved names `ActiveRepository`, `Repositories`, and `Models` are rejected - use the appropriate cmdlets for those.
 
     **Parameters:**
 
     | Parameter | Type | Required | Description |
     | --- | --- | --- | --- |
     | `-Name` | String | Yes | The preference name to set. |
-    | `-Value` | String | Yes | The value to assign. |
+    | `-Value` | String | Yes | The value to assign. Use an empty string to clear `ProxyUrl` or `ProxyBypass`. |
 
     **Supports:** `-WhatIf`, `-Confirm` (ConfirmImpact: Low)
+
+    Proxy preferences take effect immediately in the current session.
+
+    !!! warning "Proxy preference behavior"
+        - `ProxyUrl` must contain only the address and port. Values with a path, query, or user name are rejected. Use [`Set-LnvRMProxyCredential`](#set-lnvrmproxycredential) for the account.
+        - Use an `http://` proxy address. An `https://` address is accepted, but BITS always contacts the proxy over HTTP.
+        - If `ProxyMode` is `Manual` and `ProxyUrl` is empty, the Windows proxy settings are used.
+        - Proxy preferences are ignored, with a warning, if a non-administrator owns `config.json` or can change it.
 
     **Examples:**
 
@@ -603,6 +720,135 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
 
     # Switch back to WebClient
     Set-LnvRMPreference -Name 'DownloadMethod' -Value 'WebClient'
+
+    # Use a specific proxy
+    Set-LnvRMPreference -Name 'ProxyUrl' -Value 'http://proxy.contoso.com:8080'
+    Set-LnvRMPreference -Name 'ProxyMode' -Value 'Manual'
+
+    # Go back to the Windows proxy settings
+    Set-LnvRMPreference -Name 'ProxyMode' -Value 'System'
+    ```
+
+---
+
+#### Proxy and Connectivity
+
+These cmdlets require module version 1.0.5 or later. Set the proxy mode, address, and bypass list with [`Set-LnvRMPreference`](#set-lnvrmpreference).
+
+<a id="test-lnvrmconnection"></a>
+??? note "Test-LnvRMConnection"
+
+    **Synopsis:** Tests whether Lenovo's download server is reachable with the current proxy settings.
+
+    **Description:** Requests one catalog file from `download.lenovo.com` through the same proxy that searches and WebClient downloads use, then reports which proxy was used and the response. The catalog of the first configured model is used. If no models are configured, the catalog folder is requested instead.
+
+    **Parameters:**
+
+    | Parameter | Type | Required | Description |
+    | --- | --- | --- | --- |
+    | `-Uri` | Uri | No | Test this URL instead of the default catalog. |
+    | `-TimeoutSeconds` | Int | No | How long to wait for a response, from `1` to `600`. Default: `30`. |
+
+    **Output:** An object with the following properties:
+
+    | Property | Description |
+    | --- | --- |
+    | `Uri` | The URL that was tested |
+    | `Reachable` | `True` if the server answered. Any HTTP response other than 407 counts, including 403 and 404, because it shows that the route works. |
+    | `StatusCode` | HTTP status code, or empty if there was no response |
+    | `Message` | `OK`, or a description of the problem with a suggested fix |
+    | `ProxyMode` | Mode in effect: `System`, `None`, or `Manual` |
+    | `ProxySource` | Where the proxy came from: `System`, `None`, `Manual`, or `WinHttp` (the machine-wide proxy, used when running as SYSTEM) |
+    | `ProxyAddress` | Proxy used for this URL, or `Direct` |
+    | `UseDefaultCredentials` | `True` if the Windows account is used to sign in to the proxy |
+    | `ProxyUserName` | The proxy account in use, if one is set |
+    | `ElapsedMs` | Time taken in milliseconds |
+
+    **Examples:**
+
+    ```powershell
+    # Test with the current settings
+    Test-LnvRMConnection
+
+    # Stop a script early if Lenovo's servers can't be reached
+    $test = Test-LnvRMConnection -TimeoutSeconds 20
+    if (-not $test.Reachable) { throw $test.Message }
+    ```
+
+<a id="set-lnvrmproxycredential"></a>
+??? note "Set-LnvRMProxyCredential"
+
+    **Synopsis:** Sets the account used to sign in to the proxy.
+
+    **Description:** Use this when the proxy doesn't accept the Windows account that runs the module. By default, the account is saved, encrypted, in Windows Credential Manager (generic credential `Lenovo.TVRM:Proxy`) for the current Windows user on this PC, and is used again in later sessions. The password is never written to `config.json`.
+
+    While an account is set, it is used instead of the Windows account for searches and for WebClient and BITS downloads. It takes effect immediately.
+
+    **Parameters:**
+
+    | Parameter | Type | Required | Description |
+    | --- | --- | --- | --- |
+    | `-Credential` | PSCredential | No | The proxy account. User names can be `user`, `DOMAIN\user`, or `user@domain`. Prompts if omitted. |
+    | `-SessionOnly` | Switch | No | Keep the account in memory until PowerShell exits or the module is removed. An account that is already saved is kept, but the session account is used instead. |
+
+    **Supports:** `-WhatIf`, `-Confirm` (ConfirmImpact: Low)
+
+    !!! warning "Saved accounts belong to one Windows user"
+        Other users on the same PC can't use the saved account. If the module runs as SYSTEM (Configuration Manager, Intune, or a scheduled task), run this cmdlet as SYSTEM too, and pass `-Credential` because SYSTEM can't answer a prompt.
+
+    **Examples:**
+
+    ```powershell
+    # Prompt for the account and save it
+    Set-LnvRMProxyCredential
+
+    # Save a specific account
+    Set-LnvRMProxyCredential -Credential (Get-Credential 'CONTOSO\svc-proxy')
+
+    # Use an account for this session only
+    Set-LnvRMProxyCredential -Credential (Get-Credential 'CONTOSO\jdoe') -SessionOnly
+    ```
+
+<a id="get-lnvrmproxycredential"></a>
+??? note "Get-LnvRMProxyCredential"
+
+    **Synopsis:** Shows which proxy account is in use for the current Windows user.
+
+    **Description:** Returns the account set with `Set-LnvRMProxyCredential`, or nothing if none is set. If both a session-only and a saved account exist, the session-only account is returned because it is the one in use. The password is not returned.
+
+    **Parameters:** None
+
+    **Output:** An object with the following properties:
+
+    | Property | Description |
+    | --- | --- |
+    | `UserName` | The proxy account name |
+    | `Saved` | `True` if the account is saved in Windows Credential Manager, `False` if it is session-only |
+    | `Target` | Credential Manager entry name, or empty for a session-only account |
+
+    **Examples:**
+
+    ```powershell
+    # Show the proxy account in use
+    Get-LnvRMProxyCredential
+    ```
+
+<a id="remove-lnvrmproxycredential"></a>
+??? note "Remove-LnvRMProxyCredential"
+
+    **Synopsis:** Removes the proxy account for the current Windows user.
+
+    **Description:** Clears the session-only account and deletes the account saved in Windows Credential Manager. Proxy sign-in then goes back to the Windows account, or to no sign-in if `ProxyUseDefaultCredentials` is `false`. Does nothing if no account is set.
+
+    **Parameters:** None
+
+    **Supports:** `-WhatIf`, `-Confirm` (ConfirmImpact: Low)
+
+    **Examples:**
+
+    ```powershell
+    # Remove the proxy account
+    Remove-LnvRMProxyCredential
     ```
 
 ---
@@ -617,6 +863,7 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
 | Status promotion | Move validated packages from Test to Active | [`Get-LnvRMRepoContent`](#get-lnvrmrepocontent), [`Set-LnvRMUpdateStatus`](#set-lnvrmupdatestatus) |
 | Model expansion | Add a new model and sync existing packages | [`Add-LnvRMModel`](#add-lnvrmmodel), [`Search-LnvRMUpdate`](#search-lnvrmupdate), [`Sync-LnvRMSupportedSystem`](#sync-lnvrmsupportedsystem) |
 | Repository cleanup | Remove superseded packages | [`Get-LnvRMRepoContent`](#get-lnvrmrepocontent), [`Remove-LnvRMUpdate`](#remove-lnvrmupdate) |
+| Proxy setup | Reach Lenovo's servers through a proxy | [`Set-LnvRMPreference`](#set-lnvrmpreference), [`Set-LnvRMProxyCredential`](#set-lnvrmproxycredential), [`Test-LnvRMConnection`](#test-lnvrmconnection) |
 | Audit review | Review download and failure history | [`Get-LnvRMAuditLog`](#get-lnvrmauditlog) |
 
 ??? note "Initial Repository Population"
@@ -690,6 +937,40 @@ The module is the backend used by `ThinkVantageRepositoryManager.ps1`. All GUI o
     foreach ($pkg in $superseded) {
         Write-Host "Removing $($pkg.PackageID) - $($pkg.Description)..."
         Remove-LnvRMUpdate -PackageID $pkg.PackageID
+    }
+    ```
+
+<a id="configuring-a-proxy"></a>
+??? note "Configuring a Proxy"
+
+    **Scenario:** The repository server reaches the internet through a proxy that needs its own account.
+
+    ```powershell
+    # Set the address and bypass list, then switch to Manual mode
+    Set-LnvRMPreference -Name 'ProxyUrl' -Value 'http://proxy.contoso.com:8080'
+    Set-LnvRMPreference -Name 'ProxyBypass' -Value '*.contoso.local;<local>'
+    Set-LnvRMPreference -Name 'ProxyMode' -Value 'Manual'
+
+    # Only needed if the proxy doesn't accept the Windows account
+    Set-LnvRMProxyCredential -Credential (Get-Credential 'CONTOSO\svc-proxy')
+
+    # Confirm the connection
+    Test-LnvRMConnection | Format-List
+    ```
+
+    Check for a proxy refusal in an unattended script:
+
+    ```powershell
+    $updates = Search-LnvRMUpdate -ErrorVariable searchErrors -ErrorAction SilentlyContinue
+    if ($searchErrors.FullyQualifiedErrorId -like 'ProxyAuthRequired*') {
+        throw 'The proxy refused the search (HTTP 407). Check the proxy account.'
+    }
+
+    if ($updates) {
+        $result = Save-LnvRMUpdate -Update $updates
+        if ($result.ProxyAuthRequired) {
+            Write-Warning "Stopped at $($result.ProxyAuthFailure.PackageID). Not attempted: $($result.NotAttempted.Count)"
+        }
     }
     ```
 
